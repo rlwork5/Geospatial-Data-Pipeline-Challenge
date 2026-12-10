@@ -107,9 +107,9 @@ function App() {
         <h1>Geospatial Pipeline</h1>
         <div className="header-status">
           <span>{visibleLatest.length} assets tracked · {visibleCrossings.length} crossings</span>
-          <label className="live-toggle">
+          <label className="live-toggle" title="When on, the page refreshes itself every 2 seconds. Turn off to freeze the screen while you explain something; the data feed keeps running.">
             <input type="checkbox" checked={live} onChange={e => setLive(e.target.checked)} />
-            <span className={live ? 'live-dot on' : 'live-dot'} /> Live
+            <span className={live ? 'live-dot on' : 'live-dot'} /> {live ? 'Auto-refresh on' : 'Paused'}
           </label>
         </div>
       </header>
