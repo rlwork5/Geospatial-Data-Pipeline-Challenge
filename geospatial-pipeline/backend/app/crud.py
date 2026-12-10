@@ -112,9 +112,59 @@ def get_positions(db: Session, asset_id: Optional[str], asset_type: Optional[str
             latitude=point.y,
             longitude=point.x,
             speed_knots=p.speed_knots,
-            heading=p.heading
+            heading=p.heading,
+            metadata=p.metadata_
         ))
     return schemas.PositionsResponse(count=len(response_positions), positions=response_positions)
+
+def get_latest_positions(db: Session, asset_type: Optional[str], limit: int):
+    # DISTINCT ON (asset_id) + ORDER BY timestamp DESC = newest report per asset
+    query = db.query(models.PositionReport).distinct(models.PositionReport.asset_id)
+    if asset_type:
+        query = query.filter(models.PositionReport.asset_type == asset_type)
+    positions = query.order_by(models.PositionReport.asset_id, models.PositionReport.timestamp.desc()).limit(limit).all()
+    response_positions = []
+    for p in positions:
+        point = to_shape(p.location)
+        response_positions.append(schemas.PositionReportQuery(
+            id=p.id,
+            asset_id=p.asset_id,
+            asset_type=p.asset_type,
+            timestamp=p.timestamp,
+            latitude=point.y,
+            longitude=point.x,
+            speed_knots=p.speed_knots,
+            heading=p.heading,
+            metadata=p.metadata_
+        ))
+    return schemas.PositionsResponse(count=len(response_positions), positions=response_positions)
+
+def get_tracks(db: Session, asset_type: Optional[str], start_time: Optional[datetime], end_time: Optional[datetime], max_points: int):
+    query = db.query(models.PositionReport)
+    if asset_type:
+        query = query.filter(models.PositionReport.asset_type == asset_type)
+    if start_time:
+        query = query.filter(models.PositionReport.timestamp >= start_time)
+    if end_time:
+        query = query.filter(models.PositionReport.timestamp <= end_time)
+    rows = query.order_by(models.PositionReport.asset_id, models.PositionReport.timestamp).all()
+    tracks = {}
+    for p in rows:
+        point = to_shape(p.location)
+        entry = tracks.setdefault(p.asset_id, {"asset_type": p.asset_type, "coordinates": []})
+        entry["coordinates"].append([point.x, point.y])
+    response = []
+    for asset_id, entry in tracks.items():
+        coordinates = entry["coordinates"][-max_points:]
+        if len(coordinates) < 2:
+            continue
+        response.append(schemas.AssetTrackResponse(
+            asset_id=asset_id,
+            asset_type=entry["asset_type"],
+            point_count=len(coordinates),
+            track={"type": "LineString", "coordinates": coordinates}
+        ))
+    return response
 
 def get_track(db: Session, asset_id: str, start_time: Optional[datetime], end_time: Optional[datetime]):
     query = db.query(models.PositionReport).filter(models.PositionReport.asset_id == asset_id)
@@ -160,7 +210,7 @@ def get_regions(db: Session):
         ))
     return response
 
-def get_crossings(db: Session, asset_id: Optional[str], region_id: Optional[int], start_time: Optional[datetime], end_time: Optional[datetime]):
+def get_crossings(db: Session, asset_id: Optional[str], region_id: Optional[int], start_time: Optional[datetime], end_time: Optional[datetime], limit: int = 100):
     query = db.query(models.RegionCrossing)
     if asset_id:
         query = query.filter(models.RegionCrossing.asset_id == asset_id)
@@ -170,7 +220,7 @@ def get_crossings(db: Session, asset_id: Optional[str], region_id: Optional[int]
         query = query.filter(models.RegionCrossing.crossing_time >= start_time)
     if end_time:
         query = query.filter(models.RegionCrossing.crossing_time <= end_time)
-    crossings = query.order_by(models.RegionCrossing.crossing_time.desc()).all()
+    crossings = query.order_by(models.RegionCrossing.crossing_time.desc()).limit(limit).all()
     response = []
     for c in crossings:
         point = to_shape(c.position)

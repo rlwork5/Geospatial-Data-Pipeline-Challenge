@@ -32,12 +32,19 @@ class PositionReportQuery(BaseModel):
     longitude: float
     speed_knots: Optional[float] = None
     heading: Optional[float] = None
+    metadata: Optional[dict] = None
 
 class PositionsResponse(BaseModel):
     count: int
     positions: List[PositionReportQuery]
 
 class TrackResponse(BaseModel):
+    asset_id: str
+    asset_type: str
+    point_count: int
+    track: dict  # GeoJSON LineString
+
+class AssetTrackResponse(BaseModel):
     asset_id: str
     asset_type: str
     point_count: int

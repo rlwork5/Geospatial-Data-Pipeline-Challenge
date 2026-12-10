@@ -2,7 +2,7 @@
   "name": "geospatial-frontend",
   "version": "0.1.0",
   "private": true,
-  "proxy": "https://stunning-broccoli-4j9gvq797q4gf5rxj-8000.app.github.dev",
+  "proxy": "http://backend:8000",
   "dependencies": {
     "react": "^18.2.0",
     "react-dom": "^18.2.0",

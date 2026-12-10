@@ -36,6 +36,24 @@ def get_positions(
 ):
     return crud.get_positions(db, asset_id, asset_type, start_time, end_time, region_id, bbox, limit)
 
+@app.get("/api/assets/latest", response_model=schemas.PositionsResponse)
+def get_latest_positions(
+    asset_type: Optional[str] = None,
+    limit: int = 500,
+    db: Session = Depends(get_db)
+):
+    return crud.get_latest_positions(db, asset_type, limit)
+
+@app.get("/api/tracks", response_model=List[schemas.AssetTrackResponse])
+def get_tracks(
+    asset_type: Optional[str] = None,
+    start_time: Optional[datetime] = None,
+    end_time: Optional[datetime] = None,
+    max_points: int = 300,
+    db: Session = Depends(get_db)
+):
+    return crud.get_tracks(db, asset_type, start_time, end_time, max_points)
+
 @app.get("/api/positions/{asset_id}/track", response_model=schemas.TrackResponse)
 def get_track(
     asset_id: str,
@@ -55,6 +73,7 @@ def get_crossings(
     region_id: Optional[int] = None,
     start_time: Optional[datetime] = None,
     end_time: Optional[datetime] = None,
+    limit: int = 100,
     db: Session = Depends(get_db)
 ):
-    return crud.get_crossings(db, asset_id, region_id, start_time, end_time)
+    return crud.get_crossings(db, asset_id, region_id, start_time, end_time, limit)

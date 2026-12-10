@@ -1,92 +1,72 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 
-function FilterPanel({ filters, setFilters, regions }) {
-  const [localFilters, setLocalFilters] = useState(filters);
+const TYPES = [
+  { type: 'VESSEL', label: 'Vessels', emoji: '🚢' },
+  { type: 'AIRCRAFT', label: 'Aircraft', emoji: '✈️' },
+  { type: 'VEHICLE', label: 'Vehicles', emoji: '🚚' }
+];
 
-  useEffect(() => {
-    setLocalFilters(filters);
-  }, [filters]);
+const WINDOWS = [
+  { minutes: 0, label: 'All data' },
+  { minutes: 15, label: 'Last 15 min' },
+  { minutes: 30, label: 'Last 30 min' },
+  { minutes: 60, label: 'Last hour' }
+];
 
-  const handleAssetTypeChange = (assetType) => {
-    const newTypes = localFilters.assetTypes.includes(assetType)
-      ? localFilters.assetTypes.filter(t => t !== assetType)
-      : [...localFilters.assetTypes, assetType];
-    setLocalFilters({ ...localFilters, assetTypes: newTypes });
+const clock = (ms) => new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+function FilterPanel({ filters, setFilters, regions, latest, dataEnd }) {
+  const countByType = latest.reduce((acc, p) => ({ ...acc, [p.asset_type]: (acc[p.asset_type] || 0) + 1 }), {});
+
+  const toggleType = (type) => {
+    const assetTypes = filters.assetTypes.includes(type)
+      ? filters.assetTypes.filter(t => t !== type)
+      : [...filters.assetTypes, type];
+    setFilters({ ...filters, assetTypes });
   };
 
-  const handleChange = (e) => {
-    setLocalFilters({ ...localFilters, [e.target.name]: e.target.value });
-  };
+  const reset = () => setFilters({ assetTypes: TYPES.map(t => t.type), windowMin: 0, regionId: '' });
 
-  const handleApply = () => {
-    setFilters(localFilters);
-  };
-
-  const handleClear = () => {
-    const clearedFilters = {
-      assetTypes: [],
-      startTime: '',
-      endTime: '',
-      regionId: ''
-    };
-    setLocalFilters(clearedFilters);
-    setFilters(clearedFilters);
-  };
+  const selectedRegion = regions.find(r => String(r.id) === String(filters.regionId));
+  const windowHint = !dataEnd
+    ? 'No data yet - run ./demo.sh'
+    : filters.windowMin
+      ? `Showing ${clock(dataEnd - filters.windowMin * 60000)} – ${clock(dataEnd)} (your local time)`
+      : 'Showing everything received';
 
   return (
     <div className="filter-panel">
-      <h2>Filters</h2>
-      
-      <div>
-        <h3>Asset Types</h3>
-        {['VESSEL', 'AIRCRAFT', 'VEHICLE'].map(type => (
-          <label key={type}>
-            <input
-              type="checkbox"
-              checked={localFilters.assetTypes.includes(type)}
-              onChange={() => handleAssetTypeChange(type)}
-            />
-            {type}
-          </label>
+      <h2>Filters <button className="reset-link" onClick={reset}>Reset</button></h2>
+
+      <h3>Show</h3>
+      <div className="type-chips">
+        {TYPES.map(({ type, label, emoji }) => (
+          <button
+            key={type}
+            className={`chip${filters.assetTypes.includes(type) ? ' on' : ''}`}
+            onClick={() => toggleType(type)}
+          >
+            {emoji} {label} <span className="chip-count">{countByType[type] || 0}</span>
+          </button>
         ))}
       </div>
 
-      <div>
-        <h3>Time Range</h3>
-        <label>
-          Start:
-          <input 
-            type="datetime-local" 
-            name="startTime" 
-            value={localFilters.startTime} 
-            onChange={handleChange} 
-          />
-        </label>
-        <label>
-          End:
-          <input 
-            type="datetime-local" 
-            name="endTime" 
-            value={localFilters.endTime} 
-            onChange={handleChange} 
-          />
-        </label>
-      </div>
+      <h3>Time window</h3>
+      <select value={filters.windowMin} onChange={e => setFilters({ ...filters, windowMin: Number(e.target.value) })}>
+        {WINDOWS.map(w => <option key={w.minutes} value={w.minutes}>{w.label}</option>)}
+      </select>
+      <p className="filter-hint">{windowHint}</p>
 
-      <div>
-        <h3>Region</h3>
-        <select name="regionId" value={localFilters.regionId} onChange={handleChange}>
-          <option value="">All Regions</option>
-          {regions.map(region => (
-            <option key={region.id} value={region.id}>{region.name}</option>
-          ))}
-        </select>
-      </div>
-
-      <div className="filter-actions">
-        <button className="apply-btn" onClick={handleApply}>Apply Filters</button>
-        <button className="clear-btn" onClick={handleClear}>Clear Filters</button>
-      </div>
+      <h3>Region</h3>
+      <select value={filters.regionId} onChange={e => setFilters({ ...filters, regionId: e.target.value })}>
+        <option value="">All regions</option>
+        {regions.map(region => <option key={region.id} value={region.id}>{region.name}</option>)}
+      </select>
+      <p className="filter-hint">
+        {selectedRegion
+          ? `Map zooms to ${selectedRegion.name}; alerts and the table show only that region.`
+          : 'Pick a region to zoom in and see only its activity.'}
+      </p>
     </div>
   );
 }

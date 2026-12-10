@@ -23,8 +23,8 @@ function DataGrid({ positions, onPositionSelect }) {
               <td>{pos.asset_id}</td>
               <td>{pos.asset_type}</td>
               <td>{new Date(pos.timestamp).toLocaleString()}</td>
-              <td>{pos.latitude}</td>
-              <td>{pos.longitude}</td>
+              <td>{pos.latitude.toFixed(4)}</td>
+              <td>{pos.longitude.toFixed(4)}</td>
               <td>{pos.speed_knots}</td>
             </tr>
           ))}

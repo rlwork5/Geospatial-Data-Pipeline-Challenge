@@ -1,7 +1,6 @@
-version: '3.8'
 services:
   postgres:
-    image: postgis/postgis:14-3.3
+    image: postgis/postgis:14-3.3-alpine
     environment:
       POSTGRES_DB: pipeline
       POSTGRES_USER: pipeline
@@ -10,13 +9,21 @@ services:
       - "5432:5432"
     volumes:
       - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+    # Checks over TCP: the temporary init-time server only listens on a unix socket
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U pipeline -d pipeline"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
 
   backend:
     build: ./backend
     ports:
       - "8000:8000"
+    restart: on-failure
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
     environment:
       DATABASE_URL: postgresql://pipeline:pipeline@postgres:5432/pipeline
 

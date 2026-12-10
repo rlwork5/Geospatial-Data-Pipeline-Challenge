@@ -178,15 +178,15 @@ Orchestrates running all services in containers.
 
 ## How It Works (Data Flow)
 
-### Scenario: Tracking a Ship Entering the Chesapeake Bay
+### Scenario: Tracking a Ship Entering San Francisco Bay
 
 1. **New position arrives** at backend via `POST /api/positions`
    ```
    {
      "asset_id": "VESSEL-7721",
      "asset_type": "VESSEL",
-     "latitude": 37.5,
-     "longitude": -76.2,
+     "latitude": 37.822,
+     "longitude": -122.45,
      "timestamp": "2025-01-13T14:30:00Z",
      "speed_knots": 12.5
    }
@@ -194,15 +194,15 @@ Orchestrates running all services in containers.
 
 2. **Backend processes the position:**
    - Saves position to database
-   - Uses PostGIS to check if location is inside any region polygons
-   - Detects the ship has entered "Chesapeake Bay"
+   - Compares the asset's previous and current location against every region polygon
+   - Detects the ship has entered "San Francisco Bay"
    - Creates a record in `region_crossings` table (ENTRY event)
 
 3. **Frontend displays the data:**
-   - Fetches positions via `GET /api/positions`
-   - Shows ship as a blue marker on the map
+   - Polls `GET /api/assets/latest` and `GET /api/tracks` every 2 seconds
+   - Shows the ship as a marker with its track on the map
    - Fetches crossings via `GET /api/crossings`
-   - Displays "VESSEL-7721 entered Chesapeake Bay" alert
+   - Displays "VESSEL-7721 entered San Francisco Bay" alert
 
 4. **User interactions:**
    - Can filter to only see vessels
@@ -249,34 +249,26 @@ Orchestrates running all services in containers.
 ### Starting the System
 
 ```bash
-# Navigate to project directory
 cd geospatial-pipeline
 
-# Start all services
-docker-compose up -d
+./start.sh          # build + start everything, waits until it is healthy
+./demo.sh           # load demo data and replay the Bay Area scenario (see DEMO.md)
+./stop.sh           # stop and remove everything
 
 # Services will be available at:
 # - Frontend: http://localhost:3000
-# - Backend API: http://localhost:8000
+# - Backend API: http://localhost:8000 (docs at /docs)
 # - Database: localhost:5432
 ```
 
-### Testing the API
-
-```bash
-# Run test script to verify everything works
-./test_api.sh
-```
-
-This will:
-- Create sample position reports
-- Trigger boundary crossing detection
-- Retrieve and display the data
+The database starts empty (apart from the seeded regions). Data arrives through
+`POST /api/positions`; `./demo.sh` feeds it from a simulator or from real
+aircraft. **See [DEMO.md](./DEMO.md) for the demo walkthrough.**
 
 ### Stopping Services
 
 ```bash
-docker-compose down
+./stop.sh
 ```
 
 ---
